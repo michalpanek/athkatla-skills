@@ -21,6 +21,16 @@ Use subagent mode when the main session agent dispatched you as its subagent, an
 - Skip Step 4. You have no watch: only a message from the main session agent wakes you.
 - You talk only to the main session agent. Each notice for the user goes in `RELAY TO USER`.
 
+## Codex mode
+
+Use Codex mode when you are a Codex agent, and your prompt says so. These changes apply:
+
+- `<skill dir>` is the folder of this SKILL.md file.
+- Skip Step 1. Your prompt gives your advisor name, the main session name, its Herdr terminal ID and the first request. Skip Step 2 item 1: use the names from your prompt. Use your advisor name in the reply header.
+- Your reply address is the main session's Herdr terminal ID. Send each reply with `hc send <terminal ID> '<reply>'`. For a reply longer than 3000 characters, write it to a file in `$TMPDIR` and send the path.
+- Skip Step 4. You have no watch: only a message from the main session agent wakes you.
+- In Review mode, review the change set yourself.
+
 ## Sources
 
 - **Messages** from the main session agent. They always work.

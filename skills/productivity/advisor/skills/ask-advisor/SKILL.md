@@ -1,7 +1,7 @@
 ---
 name: ask-advisor
-description: Open a critical advisor for this session, in a Herdr pane to the right or as a subagent, on a model that you choose (default Opus). The advisor runs the you-are-advisor skill.
-argument-hint: "[model] [subagent]"
+description: Open a critical advisor for this session, in a Herdr pane to the right, as a subagent, or as a Codex agent, on a model that you choose (default Opus). The advisor runs the you-are-advisor skill.
+argument-hint: "[model] [subagent | codex]"
 disable-model-invocation: true
 ---
 
@@ -15,10 +15,10 @@ This session is the **main session**, and you are the **main session agent**. Th
 
 Read `$ARGUMENTS`:
 
-- The word `subagent` selects **subagent mode**. Without it, use **pane mode**.
-- Any other word is the **model**: an alias such as `opus`, `fable` or `sonnet`, or a full model ID. Without it, the model is `opus`.
+- The word `subagent` selects **subagent mode**. The word `codex` selects **Codex mode**. Without either, use **pane mode**.
+- Any other word is the **model**: an alias such as `opus`, `fable` or `sonnet`, or a full model ID. Without it, the model is `opus`. In Codex mode, the model is a Codex model, and without it Codex uses its default.
 
-Pane mode needs Herdr. When `HC_TERMINAL_ID` is empty and `HERDR_ENV` is not `1`, use subagent mode and tell the user why.
+Pane mode needs Herdr. When `HC_TERMINAL_ID` is empty and `HERDR_ENV` is not `1`, use subagent mode and tell the user why. Codex mode needs the Herdr app (`HC_TERMINAL_ID` is set) and the `codex` command.
 
 Get your own session name from the first line of `ListAgents`. Write the **brief** for the advisor: the goal that the user gave, the current step, and the mode that you want (follow, assumption, plan or review, with the base commit for a review).
 
@@ -62,6 +62,28 @@ The advisor's replies come back as the result of the subagent. To send it the ne
 
 Done when: the first reply of the advisor arrived.
 
+## Step 2c: Start the Codex advisor
+
+Do this step in Codex mode. Read the `codex-herdr` skill first: it explains the sandbox permissions in the command below.
+
+1. Find your pane as in Step 2a item 1.
+2. Tell the user, in one sentence, that you start a Codex advisor with write access to the herdr-core state folder and with network access, so that it can reply. Then split your pane to the right:
+
+   ```bash
+   herdr-app do pane.split --direction right --pane "<your pane ID>" \
+     --argv '["codex","--add-dir","<folder of $HC_TERMINAL_SOCKET>","-c","sandbox_workspace_write.network_access=true","<prompt>"]'
+   ```
+
+   Put `"-m","<model>"` after `"codex"` when Step 1 gave a model. The prompt is:
+
+   > You are the advisor `<advisor name>` of the main session `<your session name>`, Herdr terminal `<HC_TERMINAL_ID>`. Read `<absolute path of the advisor's skill>` and do it in Codex mode. `<skill dir>` is `<absolute folder of that file>`. The brief: `<brief>`.
+
+3. Give the pane the advisor name as in Step 2a item 3.
+
+The advisor's replies reach you as `<hc from="<terminal> …">` messages. To send it the next message, use `hc send <terminal> "<text>"`. Wait for a reply with `hc wait <terminal>`.
+
+Done when: the first reply of the advisor arrived.
+
 ## Step 3: Work with the advisor
 
 Each reply has numbered items under `BLOCKERS`, `RISKS`, `NITS` and `RELAY TO USER`. A reply is a set of challenges, not orders:
@@ -71,4 +93,4 @@ Each reply has numbered items under `BLOCKERS`, `RISKS`, `NITS` and `RELAY TO US
 - Give each `RELAY TO USER` item to the user as a numbered question, and send the answer to the advisor.
 - Send the advisor a short note after each major step, and name the mode when you want more than follow mode.
 
-When the task is done, tell the advisor that the task is done. In pane mode, this stops its watch, and the pane stays open for the user.
+When the task is done, tell the advisor that the task is done. In pane mode, this stops its watch. In pane mode and Codex mode, the pane stays open for the user.
