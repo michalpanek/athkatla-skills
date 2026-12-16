@@ -77,4 +77,6 @@ Work with the advisor as `ask-advisor` Step 3 says.
 
 Update the progress file after each major step: a decision, a finished part, a passing or failing test run, a change of plan, an answer from the user. Update "Next step" and "Status" each time. Update it also before you tell the user that you stop.
 
+Before a compaction, read `<skill dir>/../compact-handoff/SKILL.md` and do it. It updates the progress file and gives the user the `/compact` line.
+
 When the task is done, set "Status" to `done`, and tell the advisor that the task is done.
