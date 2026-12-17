@@ -6,21 +6,28 @@ argument-hint: "[next phase, for example: implement the tickets]"
 
 # compact-handoff
 
-The user will compact this session. The summary of a compaction loses detail: the user's exact words, the reasons for decisions, the paths, and the other sessions that can help. This skill writes a **hand-off**: a file that holds the state of the session, and a `/compact` line that keeps the path of the file in the summary.
+The user will compact this session. The summary of a compaction loses detail: the user's exact words, the reasons for decisions, the paths, and the other sessions that can help. This skill puts that detail on disk in two files with different lifetimes:
 
-The reader of the hand-off is the **cold reader**: you, after the compaction, with only the summary and this file. Write each line for the cold reader. The cold reader does not remember the conversation. A word such as "the plan", "the fix" or "as discussed" means nothing to it. Give the path, the name or the quote.
+- The **progress file** (`PROGRESS.md`) is the log of the task. It lives as long as the task, through compactions, `/clear` and new sessions.
+- The **hand-off** (`HANDOFF.md`) is the start file for one compaction. It holds only what is true for this session now: the first actions, the other sessions, the background jobs and the working state. The cold reader deletes it after the first actions.
 
-`$ARGUMENTS` names the next phase, for example "implement the tickets". When it is empty, take the next phase from the conversation.
+The reader of both files is the **cold reader**: you, after the compaction, with only the summary and these files. Write each line for the cold reader. The cold reader does not remember the conversation. A word such as "the plan", "the fix" or "as discussed" means nothing to it. Give the path, the name or the quote.
 
-## Step 1: Find the hand-off file
+`<skill dir>` below is the base directory of this skill. `$ARGUMENTS` names the next phase, for example "implement the tickets". When it is empty, take the next phase from the conversation.
+
+## Step 1: Find the task folder
 
 Use the first match:
 
-1. A `PROGRESS.md` that this session made or updated (the `orchestrate` skill writes one in `.agents/specs/<task>/`). Update it: keep its sections and add the sections of Step 3 that it does not have.
-2. The folder of the task files that this session made (spec, plan, tickets). Write `HANDOFF.md` in that folder.
-3. Else write `HANDOFF.md` in the scratchpad folder of this session.
+1. The folder of a `PROGRESS.md` that this session made, read or updated.
+2. The folder of the task files that this session made (spec, plan, tickets).
+3. The scratchpad folder of this session.
 
-Done when: you have one absolute path for the hand-off file.
+The progress file is `<task folder>/PROGRESS.md`. The hand-off is `<task folder>/HANDOFF.md`.
+
+When the task folder is in a git repo, make git ignore the hand-off. Run `git check-ignore -q <hand-off path>`. When it exits with 1, add the repo-relative path of the hand-off to the file that `git rev-parse --git-path info/exclude` names. For a path in `.agents/specs/`, add `.agents/specs/*/HANDOFF.md`. This file is local, so the tracked `.gitignore` of the repo stays unchanged.
+
+Done when: you have the absolute paths of both files, and `git check-ignore` passes for the hand-off, or the folder is outside git.
 
 ## Step 2: Find the other sessions
 
@@ -32,50 +39,35 @@ Other sessions keep their full context through your compaction. They can answer 
 
 For each session, record its role, what it knows, and when to ask it. An **advisor** (a session that runs `you-are-advisor`) is the most important one. It holds the whole conversation, the open blocker and risk numbers, and the review history. The cold reader must ask the advisor:
 
-- each fact that the hand-off does not settle, before it guesses;
+- each fact that the files do not settle, before it guesses;
 - for review mode on each finished ticket, before it marks the ticket done;
 - for plan mode before a change to the plan.
 
 Done when: each kept session has a name, an address and an "ask when" rule, or you found no other session.
 
-## Step 3: Write the hand-off
+## Step 3: Update the progress file
 
-Write these sections. Quote the user verbatim where the section says so. Give an absolute or repo-relative path for each file.
+The format of the progress file is the template in Step 2 of `<skill dir>/../orchestrate/SKILL.md`. Read it there.
+
+When the progress file does not exist, create it from the template. When it exists, add each template section that it does not have, and update each section that this session changed. Quote the user verbatim in "Goal" and "User rules". Put each learning of this session in "Learnings". Set "Next step" from `$ARGUMENTS`: name the first ticket, the file and the test to write first. Leave out content that a task file already holds: point to the file.
+
+Done when: a reader with no access to this conversation can start the next step from the progress file and the files that it names.
+
+## Step 4: Write the hand-off
+
+The hand-off holds only content that is true for this session now. Content that lives as long as the task goes in the progress file. Write these sections:
 
 ```markdown
 # Hand-off: <task title>
 
-Written: <date and time>, before compaction. Session: <your session name>.
+Written <date and time> by session <your session name>, for its next compaction. Another session must delete this file and use the progress file.
 
 ## First actions after compaction
-1. Read this file in full.
+1. Read <progress file path> in full.
 2. Read <each file that the next step needs, in order>.
 3. Run `git status` and `git log -5`, and compare them with "Working state".
 4. Send a short note to <advisor name>: compaction done, next step is <next step>.
-
-## Goal
-<the task in the user's words, quoted, with the ticket link when there is one>
-
-## User rules for this task
-- "<verbatim instruction or preference that the user gave in this session>"
-
-## Task files
-- <path>: <role: spec, plan, ticket N of M, ADR>. Status: <todo, in progress, done>.
-
-## Next step
-<the next phase from $ARGUMENTS, broken into the first concrete action. Name the ticket, the file and the test to write first.>
-
-## Done
-- <step>. Evidence: <commit, test command and result, or path:line>
-
-## Decisions
-- <decision>. Reason: <why>. Rejected: <the alternative and why it lost>
-
-## Learnings
-- <a fact that cost effort to find: a command that works, a trap, a wrong path that failed and why>
-
-## Open questions
-1. <question>. Ask: <user or session name>
+5. Delete this file.
 
 ## Working state
 Branch: <branch>. Worktree: <path>. Base commit: <sha>. Uncommitted: <files, or none>.
@@ -87,16 +79,16 @@ Branch: <branch>. Worktree: <path>. Base commit: <sha>. Uncommitted: <files, or 
 - <cron job ID, loop or monitor>: <what it does, and when to stop it>
 ```
 
-Write `none` under an empty section. Leave out content that a task file already holds: point to the file.
+Write `none` under an empty section. Remove item 4 when there is no advisor.
 
-Done when: the cold reader can start the next step from this file and the files that it names, and each question that the file leaves open names who answers it.
+Done when: each open question in the progress file names who answers it: the user or a session in "Sessions".
 
-## Step 4: Give the /compact line
+## Step 5: Give the /compact line
 
 Give the user one line to paste, in a code block:
 
 ```
-/compact Keep verbatim: the hand-off file <absolute path>, the next step "<next step in one sentence>", and the sessions <name (role, address), ...>. After the compaction, read the hand-off file in full before any other action. Drop tool output and exploration that the hand-off file covers.
+/compact Keep verbatim: the hand-off file <hand-off path>, the progress file <progress file path>, the next step "<next step in one sentence>", and the sessions <name (role, address), ...>. After the compaction, read the hand-off file in full and do its first actions before any other action. Drop tool output and exploration that these files cover.
 ```
 
-Then tell the user, in one sentence each: the path of the hand-off file, and each session that the cold reader will ask.
+Then tell the user, in one sentence each: the paths of both files, and each session that the cold reader will ask.

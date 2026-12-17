@@ -23,7 +23,7 @@ Pick the **task folder** in the repo root:
 - `.agents/specs/<task number>/` when the task has a task number or ticket ID, such as `HYP-1021`.
 - `.agents/specs/<task slug>/` for other tasks. The slug is 2 to 5 lowercase words from the task.
 
-When `<task folder>/PROGRESS.md` exists, or another folder in `.agents/specs/` holds a `PROGRESS.md` for this task, this is a **resume**. Read that file in full, and check its "Next step" against `git status` and `git log`.
+When `<task folder>/PROGRESS.md` exists, or another folder in `.agents/specs/` holds a `PROGRESS.md` for this task, this is a **resume**. Read that file in full, and check its "Next step" against `git status` and `git log`. A `HANDOFF.md` in the task folder belongs to an old compaction of another session: delete it, and use only `PROGRESS.md`.
 
 Done when: you have the task folder, and you know whether this is a new task or a resume.
 
@@ -37,6 +37,9 @@ For a new task, create `<task folder>/PROGRESS.md` with the sections below. For 
 ## Goal
 <the task in the user's words, with the ticket link when there is one>
 
+## User rules
+- "<verbatim instruction or preference that the user gave for this task>"
+
 ## Status
 <one line: current phase, and what blocks it>
 
@@ -48,6 +51,9 @@ For a new task, create `<task folder>/PROGRESS.md` with the sections below. For 
 
 ## Decisions
 - <decision>. Reason: <why>. Rejected: <the alternative and why it lost>
+
+## Learnings
+- <a fact that cost effort to find: a command that works, a trap, a wrong path that failed and why>
 
 ## Open questions
 1. <question for the user>
@@ -77,6 +83,6 @@ Work with the advisor as `ask-advisor` Step 3 says.
 
 Update the progress file after each major step: a decision, a finished part, a passing or failing test run, a change of plan, an answer from the user. Update "Next step" and "Status" each time. Update it also before you tell the user that you stop.
 
-Before a compaction, read `<skill dir>/../compact-handoff/SKILL.md` and do it. It updates the progress file and gives the user the `/compact` line.
+Before a compaction, read `<skill dir>/../compact-handoff/SKILL.md` and do it. It updates the progress file, writes a `HANDOFF.md` for the first actions after the compaction, and gives the user the `/compact` line.
 
 When the task is done, set "Status" to `done`, and tell the advisor that the task is done.
